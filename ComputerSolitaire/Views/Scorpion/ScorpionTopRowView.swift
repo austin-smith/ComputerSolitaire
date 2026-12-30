@@ -15,9 +15,13 @@ struct ScorpionTopRowView: View {
     let hintWiggleToken: UUID
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
-            // Stock on the left like Spider's, two clear columns, then the
-            // four banked-run piles aligned over tableau columns 4-7.
+        // The stock at its edge like Spider's, two clear columns, then the
+        // four banked-run piles aligned over the remaining tableau columns.
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: 2
+        ) {
             TableauStockView(
                 session: session,
                 stockCount: board.stockCount,
@@ -28,13 +32,9 @@ struct ScorpionTopRowView: View {
                 dealDescription: "Deals one card onto each of the first three piles"
             )
             .frame(width: cardSize.width, alignment: .leading)
-
-            ForEach(0..<2) { _ in
-                Color.clear
-                    .frame(width: cardSize.width, height: cardSize.height)
-                    .accessibilityHidden(true)
-            }
-
+        } innerPile: {
+            EmptyView()
+        } farPiles: {
             // Iterate the piles the state actually holds, not a fixed 0..<4:
             // during a game switch this row can re-evaluate against the
             // incoming variant's eight-foundation state before the board
@@ -51,8 +51,5 @@ struct ScorpionTopRowView: View {
                 .frame(width: cardSize.width, alignment: .leading)
             }
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }

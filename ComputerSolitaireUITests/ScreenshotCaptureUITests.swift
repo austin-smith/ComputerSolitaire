@@ -89,7 +89,8 @@ final class ScreenshotCaptureUITests: XCTestCase {
             "-settings.cardStyle", requestedCardStyle ?? defaultCardStyle,
             "-settings.cardBackColor", "navy",
             "-settings.cardTiltEnabled", "YES",
-            "-settings.feltEffectEnabled", "YES"
+            "-settings.feltEffectEnabled", "YES",
+            "-settings.stockPosition", "left"
         ]
     }
 
