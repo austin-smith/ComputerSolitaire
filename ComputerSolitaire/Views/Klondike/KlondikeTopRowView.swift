@@ -23,7 +23,11 @@ struct KlondikeTopRowView: View {
     let dragGesture: (DragOrigin) -> AnyGesture<DragGesture.Value>
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: 1
+        ) {
             StockView(
                 session: session,
                 stockCount: board.stockCount,
@@ -35,7 +39,7 @@ struct KlondikeTopRowView: View {
                 hintWiggleToken: hintWiggleToken
             )
             .frame(width: cardSize.width, alignment: .leading)
-
+        } innerPile: {
             WasteView(
                 session: session,
                 cards: board.visibleWasteCards,
@@ -52,14 +56,7 @@ struct KlondikeTopRowView: View {
                 fanProgress: fanProgress,
                 dragGesture: dragGesture
             )
-            // Keep top-row columns aligned with tableau; waste fan can overflow visually
-            // without changing foundation positions.
-            .frame(width: cardSize.width, alignment: .leading)
-
-            Color.clear
-                .frame(width: cardSize.width, height: cardSize.height)
-                .accessibilityHidden(true)
-
+        } farPiles: {
             ForEach(0..<4, id: \.self) { index in
                 FoundationView(
                     session: session,
@@ -81,8 +78,5 @@ struct KlondikeTopRowView: View {
                 .frame(width: cardSize.width, alignment: .leading)
             }
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }

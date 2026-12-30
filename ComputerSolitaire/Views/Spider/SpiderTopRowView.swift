@@ -15,9 +15,13 @@ struct SpiderTopRowView: View {
     let hintWiggleToken: UUID
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
-            // Stock on the left like Klondike's, one clear column, then the
-            // eight banked-run piles aligned over tableau columns 3-10.
+        // The stock at its edge like Klondike's, one clear column, then the
+        // eight banked-run piles aligned over the remaining tableau columns.
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: 1
+        ) {
             TableauStockView(
                 session: session,
                 stockCount: board.stockCount,
@@ -28,11 +32,9 @@ struct SpiderTopRowView: View {
                 dealDescription: "Deals one card to each pile"
             )
             .frame(width: cardSize.width, alignment: .leading)
-
-            Color.clear
-                .frame(width: cardSize.width, height: cardSize.height)
-                .accessibilityHidden(true)
-
+        } innerPile: {
+            EmptyView()
+        } farPiles: {
             // Iterate the piles the state actually holds, not a fixed 0..<8:
             // during a game switch this row can re-evaluate against the
             // incoming variant's four-foundation state before the board
@@ -49,8 +51,5 @@ struct SpiderTopRowView: View {
                 .frame(width: cardSize.width, alignment: .leading)
             }
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }

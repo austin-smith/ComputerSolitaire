@@ -181,6 +181,10 @@ struct ContentView: View {
     private var tableBackgroundColorRawValue = TableBackgroundColor.defaultValue.rawValue
     @AppStorage(SettingsKey.animationSpeed)
     private var animationSpeedRawValue = AnimationSpeed.defaultValue.id
+#if os(iOS)
+    @AppStorage(SettingsKey.stockPosition)
+    private var stockPositionRawValue = StockPosition.defaultValue.rawValue
+#endif
 
     /// Every gameplay animation and completion delay routes through this
     /// policy so the speed setting and system Reduce Motion scale them as one.
@@ -189,6 +193,14 @@ struct ContentView: View {
             speed: .from(rawValue: animationSpeedRawValue),
             reduceMotion: isReduceMotionEnabled
         )
+    }
+
+    private var stockEdge: HorizontalEdge {
+#if os(iOS)
+        (StockPosition(rawValue: stockPositionRawValue) ?? .defaultValue).edge
+#else
+        .leading
+#endif
     }
 
     /// The one move spring, applied per board region in `boardRoot`.
@@ -248,6 +260,7 @@ struct ContentView: View {
                 boardRoot(for: geometry)
             }
             .environment(\.cardStyle, currentCardStyle)
+            .environment(\.stockEdge, stockEdge)
             .environment(\.motionPolicy, motion)
         )
         .accessibilityHidden(isShowingGamePicker)
@@ -339,7 +352,7 @@ struct ContentView: View {
                             }
                             Section {
                                 Button("Settings", systemImage: "gear") {
-                                    isShowingSettings = true
+                                    presentSettings()
                                 }
                             }
                         } label: {
@@ -512,7 +525,7 @@ struct ContentView: View {
     private func applyObservers(to view: some View) -> some View {
 #if os(iOS)
         let view = view.onReceive(NotificationCenter.default.publisher(for: .openSettings)) { _ in
-            isShowingSettings = true
+            presentSettings()
         }
 #endif
         let commandObservedView = view
@@ -1040,6 +1053,14 @@ struct ContentView: View {
         }
         return (viewModel.elapsedActiveSeconds(), viewModel.displayScore())
     }
+
+#if os(iOS)
+    private func presentSettings() {
+        // Moving the stock relocates the piles Auto Finish is flying cards to.
+        stopAutoFinish()
+        isShowingSettings = true
+    }
+#endif
 
     private func presentRulesAndScoring(initialSection: GameGuideView.Section = .rules) {
         rulesAndScoringInitialSection = initialSection
@@ -1592,7 +1613,8 @@ struct ContentView: View {
             cardSize: cardSize,
             stockFrame: stockFrame,
             wasteFrame: wasteFrame,
-            fanSpacing: fanSpacing
+            fanSpacing: fanSpacing,
+            stockEdge: stockEdge
         ) else {
             return
         }

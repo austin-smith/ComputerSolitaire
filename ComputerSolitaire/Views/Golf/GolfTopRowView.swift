@@ -22,7 +22,13 @@ struct GolfTopRowView: View {
     let dragGesture: (DragOrigin) -> AnyGesture<DragGesture.Value>
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
+        // The clear columns fill the seven-column board width so the stock and
+        // waste align with the outermost columns.
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: GolfGameRules.columnCount - 2
+        ) {
             StockView(
                 session: session,
                 stockCount: board.stockCount,
@@ -34,7 +40,7 @@ struct GolfTopRowView: View {
                 hintWiggleToken: hintWiggleToken
             )
             .frame(width: cardSize.width, alignment: .leading)
-
+        } innerPile: {
             WasteView(
                 session: session,
                 cards: board.visibleWasteCards,
@@ -53,7 +59,6 @@ struct GolfTopRowView: View {
                 fanProgress: fanProgress,
                 dragGesture: dragGesture
             )
-            .frame(width: cardSize.width, alignment: .leading)
             .background(
                 GeometryReader { proxy in
                     let frame = proxy.frame(in: .named("board"))
@@ -71,17 +76,8 @@ struct GolfTopRowView: View {
                         )
                 }
             )
-
-            // Fill the seven-column board width so the stock and waste align
-            // with the leftmost columns.
-            ForEach(0..<(GolfGameRules.columnCount - 2), id: \.self) { _ in
-                Color.clear
-                    .frame(width: cardSize.width, height: cardSize.height)
-                    .accessibilityHidden(true)
-            }
+        } farPiles: {
+            EmptyView()
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }

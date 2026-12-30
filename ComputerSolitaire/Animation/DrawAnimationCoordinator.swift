@@ -1,5 +1,4 @@
-import CoreGraphics
-import Foundation
+import SwiftUI
 
 struct DrawAnimationCard: Identifiable {
     let id: UUID
@@ -25,23 +24,34 @@ enum DrawAnimationCoordinator {
         cardSize: CGSize,
         stockFrame: CGRect,
         wasteFrame: CGRect,
-        fanSpacing: CGFloat
+        fanSpacing: CGFloat,
+        stockEdge: HorizontalEdge
     ) -> Plan? {
         guard !newCards.isEmpty else { return nil }
         guard stockFrame != .zero, wasteFrame != .zero else { return nil }
 
         let startPoint = CGPoint(x: stockFrame.midX, y: stockFrame.midY)
-        let baseX = wasteFrame.minX + cardSize.width * 0.5
+        let baseX = WasteFan.columnMinX(
+            in: wasteFrame,
+            cardWidth: cardSize.width,
+            stockEdge: stockEdge
+        ) + cardSize.width * 0.5
         let baseY = wasteFrame.minY + cardSize.height * 0.5
         // One gesture: the packet leaves the stock together and each card
         // flies straight to its own fan slot, flipping in the air on the way
         // — so the spread opens up mid-flight and they land already fanned.
         let items = newCards.enumerated().map { index, card in
-            DrawAnimationCard(
+            let fanOffset = WasteFan.xOffset(
+                forCardAt: index,
+                of: newCards.count,
+                spacing: fanSpacing,
+                stockEdge: stockEdge
+            )
+            return DrawAnimationCard(
                 id: card.id,
                 card: card,
                 start: startPoint,
-                end: CGPoint(x: baseX + fanSpacing * CGFloat(index), y: baseY),
+                end: CGPoint(x: baseX + fanOffset, y: baseY),
                 delay: 0
             )
         }

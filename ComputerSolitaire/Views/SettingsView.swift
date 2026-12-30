@@ -56,6 +56,7 @@ enum SettingsKey {
     static let showHintButton = "settings.showHintButton"
     static let showGameStats = "settings.showGameStats"
     static let showStockCount = "settings.showStockCount"
+    static let stockPosition = "settings.stockPosition"
     static let cardStyle = "settings.cardStyle"
     static let cardBackColor = "settings.cardBackColor"
     static let animationSpeed = "settings.animationSpeed"
@@ -83,14 +84,19 @@ struct SoundSettingsRows: View {
     }
 }
 
-/// The in-play visibility toggles, shared by the iOS settings sheet and the
-/// macOS settings window.
+/// The in-play options, shared by the iOS settings sheet and the macOS
+/// settings window. The stock's position is a thumb-reach choice, so only iOS
+/// offers it.
 struct GameplaySettingsRows: View {
     @AppStorage(SettingsKey.animationSpeed)
     private var animationSpeedRawValue = AnimationSpeed.defaultValue.id
     @AppStorage(SettingsKey.showGameStats) private var isGameStatsVisible = true
     @AppStorage(SettingsKey.showStockCount) private var isStockCountVisible = true
     @AppStorage(SettingsKey.showHintButton) private var isHintButtonVisible = true
+#if os(iOS)
+    @AppStorage(SettingsKey.stockPosition)
+    private var stockPositionRawValue = StockPosition.defaultValue.rawValue
+#endif
 
     var body: some View {
         Toggle(isOn: $isGameStatsVisible) {
@@ -108,6 +114,23 @@ struct GameplaySettingsRows: View {
             Text("Turn off to avoid spoilers about hint availability.")
         }
         .toggleStyle(.switch)
+#if os(iOS)
+        Picker(selection: $stockPositionRawValue) {
+            ForEach(StockPosition.allCases) { position in
+                Text(position.title).tag(position.rawValue)
+            }
+        } label: {
+            // A navigation-link picker lays its label out in a row, so the
+            // description needs the stacking and styling toggles get for free.
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Stock position")
+                Text("Choose which side of the board the draw pile is on.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .pickerStyle(.navigationLink)
+#endif
         Picker("Animation speed", selection: $animationSpeedRawValue) {
             ForEach(AnimationSpeed.all) { speed in
                 Text(speed.title).tag(speed.id)
