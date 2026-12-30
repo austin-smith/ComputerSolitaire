@@ -896,7 +896,10 @@ struct ContentView: View {
             let addedCount = max(0, newValue - previousWasteCount)
             let newCards = addedCount > 0 ? Array(viewModel.state.waste.suffix(addedCount)) : []
             syncFanProgress(with: viewModel.state.waste, excluding: Set(newCards.map(\.id)))
-            if addedCount > 0, stockCount < previousStockCount {
+            // Undoing a recycle moves cards the same way a draw does, but the
+            // undo flight is already carrying them.
+            if addedCount > 0, stockCount < previousStockCount,
+               hiddenCardIDs.isDisjoint(with: newCards.map(\.id)) {
                 // The overlay cards fan themselves while flipping; the real
                 // cards wait fully fanned underneath.
                 var transaction = Transaction()
