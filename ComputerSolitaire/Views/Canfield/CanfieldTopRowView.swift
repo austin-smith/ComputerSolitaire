@@ -27,7 +27,11 @@ struct CanfieldTopRowView: View {
     let dragGesture: (DragOrigin) -> AnyGesture<DragGesture.Value>
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: 1
+        ) {
             StockView(
                 session: session,
                 stockCount: board.stockCount,
@@ -39,7 +43,7 @@ struct CanfieldTopRowView: View {
                 hintWiggleToken: hintWiggleToken
             )
             .frame(width: cardSize.width, alignment: .leading)
-
+        } innerPile: {
             WasteView(
                 session: session,
                 cards: board.visibleWasteCards,
@@ -56,14 +60,7 @@ struct CanfieldTopRowView: View {
                 fanProgress: fanProgress,
                 dragGesture: dragGesture
             )
-            // Keep top-row columns aligned with tableau; waste fan can overflow visually
-            // without changing foundation positions.
-            .frame(width: cardSize.width, alignment: .leading)
-
-            Color.clear
-                .frame(width: cardSize.width, height: cardSize.height)
-                .accessibilityHidden(true)
-
+        } farPiles: {
             ForEach(0..<4, id: \.self) { index in
                 FoundationView(
                     session: session,
@@ -85,13 +82,10 @@ struct CanfieldTopRowView: View {
                 .frame(width: cardSize.width, alignment: .leading)
             }
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }
 
-/// Canfield's tableau band: the reserve at the leftmost column — under the
+/// Canfield's tableau band: the reserve at the stock's edge — under the
 /// stock, as on a physical table — a spacer pair, then the four tableau
 /// piles aligned directly beneath the four foundations.
 struct CanfieldBoardRowView: View {
@@ -116,7 +110,11 @@ struct CanfieldBoardRowView: View {
     let dragGesture: (DragOrigin) -> AnyGesture<DragGesture.Value>
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: 2
+        ) {
             CanfieldReserveView(
                 session: session,
                 reserve: reserve,
@@ -130,13 +128,9 @@ struct CanfieldBoardRowView: View {
                 dragGesture: dragGesture
             )
             .frame(width: cardSize.width, alignment: .leading)
-
-            ForEach(0..<2, id: \.self) { _ in
-                Color.clear
-                    .frame(width: cardSize.width, height: cardSize.height)
-                    .accessibilityHidden(true)
-            }
-
+        } innerPile: {
+            EmptyView()
+        } farPiles: {
             TableauRowView(
                 session: session,
                 tableau: tableau,
@@ -158,9 +152,6 @@ struct CanfieldBoardRowView: View {
                 dragGesture: dragGesture
             )
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }
 

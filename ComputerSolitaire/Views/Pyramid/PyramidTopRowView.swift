@@ -22,7 +22,14 @@ struct PyramidTopRowView: View {
     let dragGesture: (DragOrigin) -> AnyGesture<DragGesture.Value>
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
+        // The clear columns keep the discard aligned over the tableau column
+        // farthest from the stock, mirroring where the other variants park
+        // their outermost foundation.
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: 4
+        ) {
             StockView(
                 session: session,
                 stockCount: board.stockCount,
@@ -34,7 +41,7 @@ struct PyramidTopRowView: View {
                 hintWiggleToken: hintWiggleToken
             )
             .frame(width: cardSize.width, alignment: .leading)
-
+        } innerPile: {
             WasteView(
                 session: session,
                 cards: board.visibleWasteCards,
@@ -52,7 +59,6 @@ struct PyramidTopRowView: View {
                 fanProgress: fanProgress,
                 dragGesture: dragGesture
             )
-            .frame(width: cardSize.width, alignment: .leading)
             .background(
                 GeometryReader { proxy in
                     let frame = proxy.frame(in: .named("board"))
@@ -70,15 +76,7 @@ struct PyramidTopRowView: View {
                         )
                 }
             )
-
-            // Keep the discard aligned over the last tableau column, mirroring
-            // where the other variants park their rightmost foundation.
-            ForEach(0..<4, id: \.self) { _ in
-                Color.clear
-                    .frame(width: cardSize.width, height: cardSize.height)
-                    .accessibilityHidden(true)
-            }
-
+        } farPiles: {
             PyramidDiscardView(
                 discard: board.discard,
                 cardSize: cardSize,
@@ -91,8 +89,5 @@ struct PyramidTopRowView: View {
             )
             .frame(width: cardSize.width, alignment: .leading)
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }

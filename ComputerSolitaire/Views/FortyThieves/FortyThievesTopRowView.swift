@@ -23,9 +23,13 @@ struct FortyThievesTopRowView: View {
     let dragGesture: (DragOrigin) -> AnyGesture<DragGesture.Value>
 
     var body: some View {
-        HStack(alignment: .top, spacing: columnSpacing) {
-            // Stock and waste on the left like Klondike's, then the eight
-            // foundations — two per suit — aligned over tableau columns 3-10.
+        // The stock and waste take the first two columns from the stock's edge;
+        // the eight foundations — two per suit — align over the other eight.
+        StockEdgeRow(
+            cardSize: cardSize,
+            columnSpacing: columnSpacing,
+            clearColumnCount: 0
+        ) {
             StockView(
                 session: session,
                 stockCount: board.stockCount,
@@ -37,7 +41,7 @@ struct FortyThievesTopRowView: View {
                 hintWiggleToken: hintWiggleToken
             )
             .frame(width: cardSize.width, alignment: .leading)
-
+        } innerPile: {
             WasteView(
                 session: session,
                 cards: board.visibleWasteCards,
@@ -54,8 +58,7 @@ struct FortyThievesTopRowView: View {
                 fanProgress: fanProgress,
                 dragGesture: dragGesture
             )
-            .frame(width: cardSize.width, alignment: .leading)
-
+        } farPiles: {
             // Iterate the piles the state actually holds, not a fixed 0..<8:
             // during a game switch this row can re-evaluate against the
             // incoming variant's four-foundation state before the board
@@ -81,8 +84,5 @@ struct FortyThievesTopRowView: View {
                 .frame(width: cardSize.width, alignment: .leading)
             }
         }
-#if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
-#endif
     }
 }

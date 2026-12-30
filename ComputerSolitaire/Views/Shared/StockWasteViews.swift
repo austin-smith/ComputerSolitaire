@@ -100,6 +100,8 @@ extension StockView: Equatable {
     }
 }
 
+/// The waste occupies one board column; its fan overflows that column away
+/// from the stock (see `WasteFan`) without moving the piles beyond it.
 struct WasteView: View {
     /// Event wiring only; never read in body.
     let session: SolitaireViewModel
@@ -132,6 +134,11 @@ struct WasteView: View {
     /// defense in depth: it keeps a re-created waste honest about what its
     /// cards were built with.
     private let topCardTilt: Double?
+
+    // Environment values self-invalidate as DynamicProperties, so neither
+    // needs a place in the Equatable check below.
+    @Environment(\.stockEdge) private var stockEdge
+    @Environment(\.motionPolicy) private var motion
 
     init(
         session: SolitaireViewModel,
@@ -170,6 +177,16 @@ struct WasteView: View {
         self.topCardTilt = cards.last.flatMap { cardTilts.wrappedValue[$0.id] }
     }
 
+    /// Whether the top card alone has left the fan: picked up, or still flying
+    /// back from an undo. A pile moving as a whole keeps its shape, because
+    /// its flights land on the slots of the full fan.
+    private var isTopCardAway: Bool {
+        guard let topCard = cards.last else { return false }
+        if selection.isDragging && selection.isSelected(topCard) { return true }
+        return hiddenCardIDs.contains(topCard.id)
+            && !cards.dropLast().contains { hiddenCardIDs.contains($0.id) }
+    }
+
     var body: some View {
         let isDragSource: Bool = {
             if case .waste = selection.dragSource {
@@ -187,8 +204,13 @@ struct WasteView: View {
         } ?? false
         let isSelected = cards.contains(where: { selection.isSelected($0) })
         let fanWidth = fanSpacing * CGFloat(max(0, cards.count - 1))
+        // The covered cards close ranks while the top card is away. Only a
+        // trailing stock's fan moves for it; closing at pickup means the board
+        // is already in its final shape when the move commits unanimated.
+        let isTopCardAway = isTopCardAway
+        let coveredFanCount = isTopCardAway ? cards.count - 1 : cards.count
 
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: Alignment(horizontal: stockEdge.alignment, vertical: .top)) {
             PilePlaceholderView(cardSize: cardSize)
                 .hintWiggle(token: isHintTargeted ? hintWiggleToken : nil)
             DropHighlightView(
@@ -205,7 +227,12 @@ struct WasteView: View {
                 let isDrawing = drawingCardIDs.contains(card.id)
                 let isHidden = hiddenCardIDs.contains(card.id)
                 let progress = fanProgress[card.id] ?? 1
-                let xOffset = CGFloat(index) * fanSpacing * progress
+                let xOffset = WasteFan.xOffset(
+                    forCardAt: index,
+                    of: isTopCard ? cards.count : coveredFanCount,
+                    spacing: fanSpacing,
+                    stockEdge: stockEdge
+                ) * progress
                 let cardView = CardView(
                     card: card,
                     isSelected: selection.isSelected(card),
@@ -225,10 +252,15 @@ struct WasteView: View {
                     cardView.gesture(dragGesture(.waste))
                 } else {
                     cardView
+                        .animation(motion.easeOut(0.15), value: isTopCardAway)
                 }
             }
         }
-        .frame(width: cardSize.width + fanWidth, height: cardSize.height, alignment: .leading)
+        .frame(
+            width: cardSize.width + fanWidth,
+            height: cardSize.height,
+            alignment: Alignment(horizontal: stockEdge.alignment, vertical: .center)
+        )
         .background(
             GeometryReader { proxy in
                 Color.clear
@@ -249,6 +281,7 @@ struct WasteView: View {
         // let assistive technologies infer interactivity even when disabled.
         .accessibilityRespondsToUserInteraction(isTapEnabled)
         .accessibilityHidden(accessibleTopCard == nil)
+        .frame(width: cardSize.width, alignment: Alignment(horizontal: stockEdge.alignment, vertical: .center))
     }
 }
 

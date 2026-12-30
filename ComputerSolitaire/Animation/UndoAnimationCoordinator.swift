@@ -144,6 +144,9 @@ enum UndoAnimationCoordinator {
         return stockFrame.offsetBy(dx: dx, dy: dy)
     }
 
+    /// The slot of a card in the fan its draw left on the waste, oldest first.
+    /// Undo reaches a draw while the waste still shows exactly the cards it
+    /// drew, so the waste's frame spans them and gives their spacing.
     static func wasteAnchorFrame(
         for index: Int,
         totalCards: Int,
@@ -153,9 +156,8 @@ enum UndoAnimationCoordinator {
         guard wasteFrame != .zero else { return nil }
         let baseWidth = stockFrame.width > 0 ? stockFrame.width : wasteFrame.height / 1.45
         let baseHeight = stockFrame.height > 0 ? stockFrame.height : wasteFrame.height
-        let fanSpacing = baseWidth * 0.25
-        let rightBias = max(0, totalCards - 1 - index)
-        let x = wasteFrame.minX + CGFloat(rightBias) * fanSpacing
+        let fanSpacing = max(0, wasteFrame.width - baseWidth) / CGFloat(max(1, totalCards - 1))
+        let x = wasteFrame.minX + CGFloat(index) * fanSpacing
         return CGRect(x: x, y: wasteFrame.minY, width: baseWidth, height: baseHeight)
     }
 }
